@@ -1,0 +1,54 @@
+server:
+  port:8080
+
+management:
+  health:
+    circuitbreakers:
+      enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+        show-details: always
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      serviceA:
+        registerHealthIndicator: true
+        eventConsumerBufferSize: 10
+        failureRateThreshold: 50
+        minimumNumberOfCalls: 5
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 5s
+        permittedNumberOfCallsInHalfOpenState: 3
+        slidingWindowSize: 10
+        slidingWindowType: COUNT_BASED
+
+  # Circuit Breaker
+  # Watch the last 10 calls to Service A.
+  # If 50% fail (after at least 5 calls), open the circuit for 5s.
+  # Then allow 3 test calls (Half-Open).
+  # If they succeed, close the circuit; if they fail, keep it open.
+
+  retry:
+    instances:
+      serviceA:
+        registerHealthIndicator: true
+        maxRetryAttempts: 5
+        waitDuration: 10s
+
+  # Ratelimiter
+  # 10 calls are allowed within every 10-second window.
+  # If more than 10 calls are made, the extra requests will wait up to 3 seconds for a slot to become available.
+  # If no slot opens within 3 seconds, the request will fail (likely with a RequestNotPermitted exception).
+
+  ratelimiter:
+    instances:
+      serviceA:
+        registerHealthIndicator: false
+        limitForPeriod: 3
+        limitRefreshPeriod: 10s
+        timeoutDuration: 3s
